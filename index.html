@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MEGO TV - منصة البث العربية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Tajawal', sans-serif; background-color: #0a0a0c; color: #ffffff; }
+        .hero-gradient {
+            background: linear-gradient(to top, #0a0a0c 0%, rgba(10, 10, 12, 0.4) 50%, rgba(0,0,0,0.2) 100%);
+        }
+        .yellow-glow:hover { box-shadow: 0 0 15px rgba(255, 184, 0, 0.4); }
+
+        /* added: active filter styling */
+        .filter-item.active { color: #ffb800; }
+
+        /* added: category view styles similar to example */
+        .series-card img { transition: transform .5s, opacity .5s; }
+        .series-card:hover img { transform: scale(1.08); opacity: 0.6; }
+        .play-overlay { transition: opacity .3s; }
+        .play-overlay.opacity-on { opacity: 1; }
+
+        /* free page styles */
+        .card { background:#0b0b0d; border:1px solid #262626; border-radius:12px; padding:12px; transition:transform .15s; }
+        .card:hover { transform:translateY(-4px); }
+        .badge { background:#ffb800; color:#000; padding:4px 8px; border-radius:999px; font-weight:700; }
+
+        /* programs styles */
+        .prog-card { background:#0b0d0d; border:1px solid #262626; border-radius:8px; padding:10px; }
+        .prog-cover { width:100%; aspect-ratio:16/9; background-size:cover; background-position:center; border-radius:6px; }
+
+        /* Shahid-like media card */
+        .media-card { position:relative; overflow:hidden; border-radius:10px; background:#0b0d0d; cursor:pointer; transition:transform .22s, box-shadow .22s; aspect-ratio:16/9; min-width:260px; flex:0 0 260px; }
+        .media-card:hover { transform:translateY(-6px) scale(1.02); box-shadow:0 18px 50px rgba(0,0,0,0.65); z-index:20; }
+        .media-cover { width:100%; height:100%; background-size:cover; background-position:center; display:block; }
+        .media-brand { position:absolute; left:12px; top:12px; background:rgba(0,0,0,0.55); color:#ffb800; font-weight:900; padding:8px 10px; border-radius:8px; font-size:14px; letter-spacing:0.6px; }
+        .media-meta { position:absolute; left:0; right:0; bottom:0; padding:14px; background:linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.82) 80%); color:#fff; transform:translateY(110%); transition:transform .18s; }
+        .media-card:hover .media-meta { transform:translateY(0%); }
+        .media-title { font-weight:900; font-size:16px; margin-bottom:8px; color:#fff; }
+        .media-sub { color:#d0d0d0; font-size:13px; }
+        .media-actions { margin-top:10px; display:flex; gap:10px; align-items:center; }
+        .btn-small { background:rgba(255,255,255,0.06); color:#fff; padding:10px 14px; border-radius:8px; font-size:14px; display:inline-flex; align-items:center; gap:8px; }
+        /* center big play button */
+        .center-play { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(.96); width:72px; height:72px; border-radius:999px; background:#ffb800; display:flex; align-items:center; justify-content:center; font-weight:900; color:#000; opacity:0; transition:opacity .18s, transform .18s; box-shadow:0 8px 30px rgba(0,0,0,0.45); }
+        .media-card:hover .center-play { opacity:1; transform:translate(-50%,-50%) scale(1); }
+
+        /* carousel / nav buttons */
+        .row-carousel { position: relative; margin-bottom: 6px; }
+        .carousel-track { display:flex; gap:18px; overflow-x:auto; scroll-behavior:smooth; padding-bottom:6px; -webkit-overflow-scrolling:touch; }
+        .carousel-track::-webkit-scrollbar { height:8px; }
+        .carousel-track::-webkit-scrollbar-thumb { background:#262626; border-radius:999px; }
+        .nav-btn { position:absolute; top:50%; transform:translateY(-50%); width:52px; height:52px; background:rgba(0,0,0,0.55); color:#fff; display:flex; align-items:center; justify-content:center; border-radius:999px; cursor:pointer; z-index:40; border:1px solid rgba(255,255,255,0.04); }
+        .nav-btn.left { left:8px; }
+        .nav-btn.right { right:8px; }
+        .nav-btn svg { width:20px; height:20px; color:#fff; }
+
+        /* search overlay */
+        .search-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:70; display:none; align-items:flex-start; padding:80px 24px; }
+        .search-panel { width:100%; max-width:1100px; margin:0 auto; position:relative; }
+        .search-input { width:100%; display:flex; gap:8px; align-items:center; background:#0b0b0d; padding:12px 14px; border-radius:10px; border:1px solid #262626; }
+        .search-input input { flex:1; background:transparent; border:0; outline:none; color:#fff; font-size:18px; }
+        .search-results { margin-top:12px; max-height:60vh; overflow:auto; padding:6px; display:grid; gap:8px; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); }
+        .search-item { display:flex; gap:10px; align-items:center; padding:10px; background:#0b0b0d; border:1px solid #262626; border-radius:8px; cursor:pointer; }
+        .search-item img { width:120px; height:68px; object-fit:cover; border-radius:6px; flex-shrink:0; }
+        .search-item .meta { flex:1; }
+        .search-item .meta .t { font-weight:800; color:#fff; }
+        .search-item .meta .s { color:#cfcfcf; font-size:13px; margin-top:4px; }
+        .search-empty { color:#cfcfcf; padding:20px; text-align:center; }
+        .search-close { position:absolute; right:20px; top:20px; background:transparent; border:0; color:#fff; font-size:22px; cursor:pointer; }
+
+        @media(min-width:1024px){ .media-card { min-width:320px; flex:0 0 320px; } }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <nav class="fixed top-0 w-full z-50 px-6 py-4 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent">
+	<div class="flex items-center gap-8">
+		<div class="text-3xl font-black text-[#ffb800] tracking-tighter">MEGO TV</div>
+		<!-- show menu on all screen sizes and allow horizontal scroll if needed -->
+		<ul class="flex gap-6 font-bold text-sm overflow-x-auto whitespace-nowrap">
+			<!-- changed: added data-filter and class filter-item -->
+			<li class="filter-item active cursor-pointer" data-filter="all">الرئيسية</li>
+			<li class="filter-item cursor-pointer" data-filter="مسلسلات">مسلسلات</li>
+			<li class="filter-item cursor-pointer" data-filter="أفلام">أفلام</li>
+			<li class="filter-item cursor-pointer" data-filter="رياضة">رياضة</li>
+			<li class="filter-item cursor-pointer" data-filter="أطفال">أطفال</li>
+			<li class="filter-item cursor-pointer" data-filter="البرامج" data-href="البرامج.html">البرامج</li>
+			<li class="filter-item cursor-pointer" data-filter="مجانا" data-href="مجانا.html">مجانا</li>
+		</ul>
+	</div>
+	<div class="flex items-center gap-4">
+		<button id="open-search" class="text-white font-bold text-sm px-3 py-2 rounded-md bg-white/5">بحث</button>
+		<button class="bg-[#ffb800] text-black px-6 py-2 rounded-full font-bold text-sm yellow-glow transition-all">اشترك الآن</button>
+		<button class="text-white font-bold text-sm">تسجيل الدخول</button>
+	</div>
+</nav>
+
+    <!-- search overlay -->
+    <div id="search-overlay" class="search-overlay" aria-hidden="true">
+        <div class="search-panel">
+            <button id="close-search" class="search-close" aria-label="إغلاق">✕</button>
+            <div class="search-input">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff"><path d="M21 21l-4.35-4.35"/><circle cx="11" cy="11" r="6" stroke-width="2"/></svg>
+                <input id="search-input" placeholder="ابحث عن مسلسل، فيلم أو برنامج..." autocomplete="off" />
+            </div>
+            <div id="search-results" class="search-results" role="listbox"></div>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="relative h-[85vh] flex items-center px-12 overflow-hidden">
+        <!-- Background Image Placeholder (Replace URL with your cinematic image) -->
+        <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?q=80&w=2070');">
+            <div class="absolute inset-0 hero-gradient"></div>
+        </div>
+
+        <div class="relative z-10 max-w-2xl">
+            <div class="flex gap-2 mb-4">
+                <span class="bg-red-600 text-white text-xs px-2 py-1 rounded font-bold">TOP 10</span>
+                <span class="bg-[#ffb800] text-black text-xs px-2 py-1 rounded font-bold">حصرياً</span>
+            </div>
+            <h1 class="text-7xl font-black mb-6">بيت ماما</h1> 
+            <p class="text-lg text-gray-300 mb-8 leading-relaxed">
+                يتقاعد ناظر مدرسة ويحول اهتمامه إلى منزله وعائلته المثالية، ليكتشف أن التفاحة لم تسقط بعيداً عن الشجرة فحسب، بل تدحرجت نحو الفوضى.
+            </p>
+            <div class="flex gap-4">
+                <button class="bg-[#ffb800] text-black px-10 py-4 rounded-full font-bold text-lg flex items-center gap-2 yellow-glow">
+                    <span>▶</span> شاهد الآن
+                </button>
+                <button class="bg-white/10 backdrop-blur-md text-white px-8 py-4 rounded-full font-bold text-lg">
+                    + قائمي
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Content Rows -->
+    <main class="px-12 -mt-20 relative z-20 space-y-12">
+        <!-- changed: wrap existing content so we can hide/show it -->
+        <div id="default-content">
+            <!-- Row 1 -->
+            <div>                                                                                      
+                <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">الأكثر مشاهدة اليوم <span class="text-[#ffb800]">›</span></h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    <!-- Movie Card -->
+                    <!-- changed: added data-category -->
+                    <div class="aspect-[2/3] bg-zinc-900 rounded-lg overflow-hidden border border-zinc-800 hover:scale-105 transition-all cursor-pointer relative group" data-category="مسلسلات">
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all">
+                            <span class="text-4xl text-[#ffb800]">▶</span>
+                        </div>
+                    </div>
+                    <div class="aspect-[2/3] bg-zinc-900 rounded-lg border border-zinc-800" data-category="مسلسلات"></div>
+                    <div class="aspect-[2/3] bg-zinc-900 rounded-lg border border-zinc-800" data-category="مسلسلات"></div>
+                    <div class="aspect-[2/3] bg-zinc-900 rounded-lg border border-zinc-800" data-category="مسلسلات"></div>
+                    <div class="aspect-[2/3] bg-zinc-900 rounded-lg border border-zinc-800" data-category="مسلسلات"></div>
+                    <div class="aspect-[2/3] bg-zinc-900 rounded-lg border border-zinc-800" data-category="مسلسلات"></div>
+                </div>
+            </div>
+
+            <!-- Row 2 -->
+            <div class="pb-20">
+                <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">أضيف حديثاً <span class="text-[#ffb800]">›</span></h2>
+                <div class="grid grid-cols-2   md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    <!-- changed: these are tagged كأفلام -->
+                    <div class="aspect-[2/3] bg-zinc-900 rounded-lg border border-zinc-800" data-category="أفلام"></div>
+                    <div class="aspect-[2/3] bg-zinc-900 rounded-lg border border-zinc-800" data-category="أفلام"></div>
+                    <div class="aspect-[2/3] bg-zinc-900 rounded-lg border border-zinc-800" data-category="أفلام"></div>
+                    <div class="aspect-[2/3] bg-zinc-900 rounded-lg border border-zinc-800" data-category="أفلام"></div>
+                    <div class="aspect-[2/3] bg-zinc-900 rounded-lg border border-zinc-800" data-category="أفلام"></div>
+                    <div class="aspect-[2/3] bg-zinc-900 rounded-lg border border-zinc-800" data-category="أفلام"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- added: category view (hidden by default) -->
+        <div id="category-view" class="hidden">
+            <!-- populated dynamically by script -->
+        </div>
+    </main>
+
+    <!-- changed: filtering script updated to remove radio logic -->
+    <script>
+        (function(){
+            const filters = document.querySelectorAll('.filter-item');
+            const defaultContent = document.getElementById('default-content');
+            const categoryView = document.getElementById('category-view');
+
+            // added: mediaCardHTML (was missing) — returns the media card HTML used by other functions
+            function mediaCardHTML(opts = {}) {
+                const img = opts.img || 'https://images.unsplash.com/photo-1497032628192-86f99bcd76bc?q=80&w=800';
+                const title = opts.title || (opts.category ? opts.category : 'عنوان');
+                const sub = opts.sub || 'حلقات متوفرة';
+                return `
+                    <div class="media-card">
+                        <div class="media-cover" style="background-image:url('${img}');"></div>
+                        <div class="media-brand">MEGO TV</div>
+                        <div class="center-play">▶</div>
+                        <div class="media-meta">
+                            <div class="media-title">${title}</div>
+                            <div class="media-sub">${sub}</div>
+                            <div class="media-actions">
+                                <button class="btn-small">▶ شاهد</button>
+                                <button class="btn-small">＋ قائمي</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            /* ===== Search integration ===== */
+            function buildSearchIndex() {
+                const idx = [];
+                // index rendered media cards
+                document.querySelectorAll('.media-card').forEach(mc => {
+                    const title = mc.querySelector('.media-title')?.textContent?.trim() || mc.querySelector('.media-brand')?.textContent?.trim() || '';
+                    const sub = mc.querySelector('.media-sub')?.textContent?.trim() || '';
+                    const style = mc.querySelector('.media-cover')?.style.backgroundImage || '';
+                    const m = style.match(/url\((['"]?)(.*?)\1\)/);
+                    const img = m ? m[2] : '';
+                    if (title) idx.push({ title, desc: sub, img });
+                });
+                // hero title
+                const hero = document.querySelector('section h1')?.textContent?.trim();
+                if (hero) idx.push({ title: hero, desc: 'الرئيسية', img: '' });
+                return idx;
+            }
+
+            function openSearch() {
+                const ov = document.getElementById('search-overlay'); if (!ov) return;
+                ov.style.display = 'flex'; ov.setAttribute('aria-hidden','false');
+                const inp = document.getElementById('search-input'); if (inp) inp.focus();
+                window.__searchIndex = buildSearchIndex();
+            }
+            function closeSearch() {
+                const ov = document.getElementById('search-overlay'); if (!ov) return;
+                ov.style.display = 'none'; ov.setAttribute('aria-hidden','true');
+                const out = document.getElementById('search-results'); if (out) out.innerHTML = '';
+                const inp = document.getElementById('search-input'); if (inp) inp.value = '';
+            }
+            function renderSearchResults(q) {
+                const out = document.getElementById('search-results'); if (!out) return;
+                out.innerHTML = '';
+                if (!q || q.trim().length < 1) { out.innerHTML = '<div class="search-empty">اكتب ما تريد البحث عنه</div>'; return; }
+                const s = q.trim().toLowerCase();
+                const results = (window.__searchIndex || []).filter(i => (i.title + ' ' + i.desc).toLowerCase().includes(s));
+                if (!results.length) { out.innerHTML = '<div class="search-empty">لم يتم العثور على نتائج</div>'; return; }
+                results.slice(0,36).forEach(item => {
+                    const el = document.createElement('div'); el.className = 'search-item';
+                    el.innerHTML = `<img src="${item.img || 'https://images.unsplash.com/photo-1497032628192-86f99bcd76bc?q=80&w=800'}" alt="${item.title}"/><div class="meta"><div class="t">${item.title}</div><div class="s">${item.desc}</div></div>`;
+                    el.addEventListener('click', () => {
+                        defaultContent.classList.add('hidden'); categoryView.classList.remove('hidden');
+                        categoryView.innerHTML = `<div class="pt-28 px-6 md:px-12 pb-20"><h1 class="text-3xl font-bold mb-4 text-white">${item.title}</h1><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">${mediaCardHTML({title:item.title,img:item.img,sub:item.desc})}</div></div>`;
+                        if (typeof initCarousels === 'function') initCarousels(categoryView);
+                        closeSearch(); categoryView.scrollIntoView({behavior:'smooth'});
+                    });
+                    out.appendChild(el);
+                });
+            }
+
+            // bind search UI after DOM ready
+            document.addEventListener('DOMContentLoaded', () => {
+                const openBtn = document.getElementById('open-search');
+                const closeBtn = document.getElementById('close-search');
+                const input = document.getElementById('search-input');
+                if (openBtn) openBtn.addEventListener('click', openSearch);
+                if (closeBtn) closeBtn.addEventListener('click', closeSearch);
+                if (input) {
+                    let tmo = null;
+                    input.addEventListener('input', (e) => { clearTimeout(tmo); tmo = setTimeout(()=>renderSearchResults(e.target.value), 160); });
+                    input.addEventListener('keydown', (e) => {
+                        if (e.key === 'Escape') closeSearch();
+                        if (e.key === 'Enter') {
+                            const first = document.querySelector('#search-results .search-item'); if (first) first.click();
+                        }
+                    });
+                }
+            });
+            /* ===== end search integration ===== */
+
+            // Enhance existing static placeholder cards (those with data-category)
+            function enhanceStaticCards() {
+                const nodes = Array.from(document.querySelectorAll('[data-category]'));
+                nodes.forEach((node, idx) => {
+                    if (node.dataset.enhanced) return;
+                    // remove old placeholder utility classes that set vertical aspect
+                    node.classList.remove('aspect-[2/3]','bg-zinc-900','rounded-lg','overflow-hidden','border','border-zinc-800','hover:scale-105','transition-all','cursor-pointer','relative','group');
+                    const cat = node.dataset.category || 'عرض';
+                    const img = node.dataset.img || 'https://images.unsplash.com/photo-1497032628192-86f99bcd76bc?q=80&w=800';
+                    node.classList.add('media-container');
+                    // put media-card inside a wrapper DIV for carousel compatibility
+                    node.innerHTML = `<div>${mediaCardHTML({ title: cat, img, category: cat, sub: 'مسلسل متوفر' })}</div>`;
+                    node.dataset.enhanced = '1';
+                });
+            }
+
+            // init carousels: wrap grid content into horizontal scroll with nav buttons
+            function initCarousels(root=document) {
+                const grids = Array.from(root.querySelectorAll('.grid, section.grid'));
+                grids.forEach(grid => {
+                    // skip if already converted
+                    if (grid.closest('.row-carousel')) return;
+                    // create track and wrapper
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'row-carousel';
+                    const track = document.createElement('div');
+                    track.className = 'carousel-track';
+                    // move children (cards) into track
+                    const children = Array.from(grid.children);
+                    children.forEach(ch => {
+                        // ensure each child is a flex item (wrap if not)
+                        if (!ch.classList.contains('media-card') && ch.children.length===1 && ch.children[0].classList.contains('media-card')) {
+                            // keep as is
+                        }
+                        track.appendChild(ch);
+                    });
+                    // create nav buttons
+                    const left = document.createElement('button');
+                    left.className = 'nav-btn left';
+                    left.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 18l-6-6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                    const right = document.createElement('button');
+                    right.className = 'nav-btn right';
+                    right.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 6l6 6-6 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+                    wrapper.appendChild(track);
+                    wrapper.appendChild(left);
+                    wrapper.appendChild(right);
+                    // replace grid with wrapper
+                    grid.parentNode.replaceChild(wrapper, grid);
+
+                    // button actions: scroll by viewport fraction
+                    const scrollBy = () => Math.max(track.clientWidth * 0.7, 200);
+                    left.addEventListener('click', () => track.scrollBy({ left: -scrollBy(), behavior: 'smooth' }));
+                    right.addEventListener('click', () => track.scrollBy({ left: scrollBy(), behavior: 'smooth' }));
+                });
+            }
+
+            function renderProgramsView() {
+                let html = `
+                    <div class="pt-28 px-6 md:px-12 pb-20">
+                        <h1 class="text-4xl font-bold text-white mb-2 border-r-4 border-[#ffb800] pr-4">البرامج</h1>
+                        <p class="text-zinc-400 mb-6">واجهة عرض البرامج داخل المنصة — الغلاف الخارجي بمقاس مشابه ليوتيوب.</p>
+                        <div class="banner mb-8 max-w-full rounded-md overflow-hidden">
+                            <div class="w-full" style="background-image:url('https://images.unsplash.com/photo-1508921912186-1d1a45ebb3c1?q=80&w=2560'); background-size:cover; background-position:center; aspect-ratio:2560/1440;"></div>
+                        </div>
+                        <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                `;
+                const items = [
+                    {t:'برنامج صباحي', desc:'حلقات جديدة', img:'https://images.unsplash.com/photo-1526772662000-3f88f10405ff?q=80&w=1200'},
+                    {t:'حوار الليلة', desc:'لقاءات حصرية', img:'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?q=80&w=1200'},
+                    {t:'برنامج ثقافي', desc:'برامج وثقافة', img:'https://images.unsplash.com/photo-1497032628192-86f99bcd76bc?q=80&w=1200'},
+                    {t:'مساء الفن', desc:'فنون وموسيقى', img:'https://images.unsplash.com/photo-1520975914781-0f1b8be6a7f3?q=80&w=1200'}
+                ];
+                items.forEach(it => { html += `<div>${mediaCardHTML({title:it.t, img:it.img, sub:it.desc})}</div>`; });
+                html += `</section></div>`;
+                categoryView.innerHTML = html;
+                // make this section a carousel
+                initCarousels(categoryView);
+            }
+
+            function renderFreeView() {
+                let html = `
+                    <div class="pt-28 px-6 md:px-12 pb-20">
+                        <h1 class="text-4xl font-bold text-white mb-2 border-r-4 border-[#ffb800] pr-4">المحتوى المجاني</h1>
+                        <p class="text-zinc-400 mb-6">عروض ومحتوى قابل للمشاهدة مجاناً على المنصة.</p>
+                        <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                `;
+                for (let i=1;i<=8;i++) {
+                    html += `<div>${mediaCardHTML({title:'عنصر مجاني '+i, img:'https://images.unsplash.com/photo-1497032628192-86f99bcd76bc?q=80&w=800'})}</div>`;
+                }
+                html += `</section></div>`;
+                categoryView.innerHTML = html;
+                initCarousels(categoryView);
+            }
+
+            function renderCategoryView(filter) {
+                const title = filter;
+                let html = `
+                    <div class="pt-28 px-6 md:px-12 pb-20">
+                        <h1 class="text-4xl font-bold text-white mb-10 border-r-4 border-[#ffb800] pr-4">${title}</h1>
+                        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                `;
+                const existing = Array.from(document.querySelectorAll('[data-category="'+filter+'"]'));
+                if (existing.length) {
+                    existing.forEach((c, idx) => {
+                        const img = c.dataset.img || 'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?q=80&w=800';
+                        html += `<div>${mediaCardHTML({title: title+' '+(idx+1), img, sub:'نوع • تصنيف'})}</div>`;
+                    });
+                } else {
+                    for (let i = 1; i <= 12; i++) {
+                        html += `<div>${mediaCardHTML({title: title+' '+i, img:'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?q=80&w=800', sub:'دراما • اجتماعي'})}</div>`;
+                    }
+                }
+                html += `</div></div>`;
+                categoryView.innerHTML = html;
+                initCarousels(categoryView);
+            }
+
+            function applyFilter(filter, el) {
+                // show/hide using inline styles so display is deterministic
+                if (filter === 'البرامج') {
+                    defaultContent.style.display = 'none';
+                    categoryView.style.display = 'block';
+                    renderProgramsView();
+                    categoryView.scrollIntoView({behavior:'smooth'});
+                    return;
+                }
+                if (filter === 'مجانا') {
+                    defaultContent.style.display = 'none';
+                    categoryView.style.display = 'block';
+                    renderFreeView();
+                    categoryView.scrollIntoView({behavior:'smooth'});
+                    return;
+                }
+                if (filter === 'all') {
+                    defaultContent.style.display = '';
+                    categoryView.style.display = 'none';
+                } else {
+                    defaultContent.style.display = 'none';
+                    categoryView.style.display = 'block';
+                    renderCategoryView(filter);
+                    categoryView.scrollIntoView({behavior:'smooth'});
+                }
+            }
+
+            // init: enhance existing placeholders and show all
+            document.addEventListener('DOMContentLoaded', () => {
+                enhanceStaticCards();
+                // convert default-content grids into carousels
+                initCarousels(document);
+
+                // bind filter clicks AFTER DOM ready and after enhancements
+                const filters = document.querySelectorAll('.filter-item');
+                filters.forEach(f => {
+                    f.addEventListener('click', () => {
+                        filters.forEach(x => x.classList.remove('active'));
+                        f.classList.add('active');
+                        applyFilter(f.dataset.filter, f);
+                    });
+                });
+
+                // ensure initial view
+                applyFilter('all');
+
+                // small safety fixes: make sure default view is visible and overlays are hidden
+                const def = document.getElementById('default-content');
+                const cat = document.getElementById('category-view');
+                const searchOv = document.getElementById('search-overlay');
+                if (def) { def.classList.remove('hidden'); def.style.display = ''; }
+                if (cat) { cat.classList.add('hidden'); cat.style.display = 'none'; }
+                if (searchOv) { searchOv.style.display = 'none'; searchOv.setAttribute('aria-hidden','true'); }
+            });
+        })();
+    </script>
+
+</body>
+</html>    
